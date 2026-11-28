@@ -75,12 +75,40 @@ Architecture Design:
 
 ```mermaid
 flowchart TD
-    A["Organizer publishes event<br/>EventService · Event, TicketType"] --> B["Attendee browses events and completes mock checkout<br/>EventService for browsing · Event, TicketType"]
-    B --> C{"Sales open and tickets available?<br/>TicketTypeService · Event, TicketType, Ticket"}
-    C -->|No| D["Reject purchase"]
-    C -->|Yes| E["Issue ticket and QR code<br/>TicketTypeService + QrCodeService · User, Ticket, QrCode"]
-    E --> F["Staff scans QR code or enters ticket ID<br/>TicketValidationController"]
-    F --> G{"Valid and unused ticket?<br/>TicketValidationService · QrCode, Ticket, TicketValidation"}
-    G -->|Yes| H["Record successful check-in<br/>TicketValidation"]
-    G -->|No| I["Reject check-in"]
+    subgraph publish [ ]
+        direction LR
+        A["Organizer publishes event"] -.- A1["EventService<br/>Event, TicketType"]
+    end
+    subgraph browse [ ]
+        direction LR
+        B["Attendee browses events and completes mock checkout"] -.- B1["EventService handles browsing<br/>Event, TicketType"]
+    end
+    subgraph availability [ ]
+        direction LR
+        C{"Sales open and tickets available?"} -.- C1["TicketTypeService<br/>Event, TicketType, Ticket"]
+    end
+    subgraph issue [ ]
+        direction LR
+        E["Issue ticket and QR code"] -.- E1["TicketTypeService, QrCodeService<br/>User, Ticket, QrCode"]
+    end
+    subgraph scan [ ]
+        direction LR
+        F["Staff scans QR code or enters ticket ID"] -.- F1["TicketValidationController"]
+    end
+    subgraph validate [ ]
+        direction LR
+        G{"Valid and unused ticket?"} -.- G1["TicketValidationService<br/>QrCode, Ticket, TicketValidation"]
+    end
+
+    publish --> browse --> availability
+    availability -->|No| D["Reject purchase"]
+    availability -->|Yes| issue
+    issue --> scan --> validate
+    validate -->|Yes| H["Record successful check-in"]
+    validate -->|No| I["Reject check-in"]
+
+    classDef detail stroke-dasharray: 4 3;
+    class A1,B1,C1,E1,F1,G1 detail;
+    classDef row fill:none,stroke:none;
+    class publish,browse,availability,issue,scan,validate row;
 ```
