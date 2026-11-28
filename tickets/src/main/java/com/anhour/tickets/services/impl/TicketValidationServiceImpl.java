@@ -1,5 +1,7 @@
 package com.anhour.tickets.services.impl;
 import com.anhour.tickets.domain.entities.QRCodeStatusEnum;
+import com.anhour.tickets.domain.entities.TicketStatusEnum;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
 import java.util.UUID;
 import com.anhour.tickets.domain.entities.QrCode;
@@ -17,6 +19,7 @@ import com.anhour.tickets.services.TicketValidationService;
 
 @Service
 @AllArgsConstructor
+@Transactional
 public class TicketValidationServiceImpl implements TicketValidationService{
     
     private final TicketValidationRepository ticketValidationRepository;
@@ -32,7 +35,8 @@ public class TicketValidationServiceImpl implements TicketValidationService{
             )
         ));
 
-    Ticket ticket = qrCode.getTicket();
+    Ticket ticket = ticketRepository.findByIdWithLock(qrCode.getTicket().getId())
+        .orElseThrow(TicketNotFoundException::new);
 
     return validateTicket(ticket, TicketValidationMethod.QR_SCAN);
   }
@@ -42,12 +46,13 @@ public class TicketValidationServiceImpl implements TicketValidationService{
     TicketValidation ticketValidation = new TicketValidation();
     ticketValidation.setTicket(ticket);
     ticketValidation.setValidationMethod(ticketValidationMethod);
+    ticketValidation.setName(ticketValidationMethod.name());
 
-    TicketValidationStatusEnum ticketValidationStatus = ticket.getValidations().stream()
-        .filter(v -> TicketValidationStatusEnum.VALID.equals(v.getStatus()))
-        .findFirst()
-        .map(v -> TicketValidationStatusEnum.INVALID)
-        .orElse(TicketValidationStatusEnum.VALID);
+    boolean alreadyUsed = ticketValidationRepository.existsByTicketIdAndStatus(
+        ticket.getId(), TicketValidationStatusEnum.VALID);
+    TicketValidationStatusEnum ticketValidationStatus =
+        TicketStatusEnum.PURCHASED.equals(ticket.getStatus())
+            && !alreadyUsed ? TicketValidationStatusEnum.VALID : TicketValidationStatusEnum.INVALID;
 
     ticketValidation.setStatus(ticketValidationStatus);
 
@@ -56,7 +61,7 @@ public class TicketValidationServiceImpl implements TicketValidationService{
 
   @Override
   public TicketValidation validateTicketManually(UUID ticketId) {
-    Ticket ticket = ticketRepository.findById(ticketId)
+    Ticket ticket = ticketRepository.findByIdWithLock(ticketId)
         .orElseThrow(TicketNotFoundException::new);
     return validateTicket(ticket, TicketValidationMethod.MANUAL);
   }

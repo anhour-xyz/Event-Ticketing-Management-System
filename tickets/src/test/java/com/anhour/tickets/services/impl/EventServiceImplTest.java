@@ -20,6 +20,26 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class EventServiceImplTest {
 
+    @Test
+    void refusesToRemoveTicketTypesWithIssuedTickets() {
+        UUID organizerId = UUID.randomUUID();
+        Event event = new Event();
+        event.setId(UUID.randomUUID());
+        var type = new com.anhour.tickets.domain.entities.TicketType();
+        type.setId(UUID.randomUUID());
+        type.getTickets().add(new com.anhour.tickets.domain.entities.Ticket());
+        event.getTicketTypes().add(type);
+        var request = new com.anhour.tickets.domain.UpdateEventRequest();
+        request.setId(event.getId());
+        when(eventRepository.findByIdAndOrganizerId(event.getId(), organizerId))
+            .thenReturn(Optional.of(event));
+        var service = new EventServiceImpl(eventRepository, userRepository);
+        org.junit.jupiter.api.Assertions.assertThrows(
+            com.anhour.tickets.exceptions.EventUpdateException.class,
+            () -> service.updateEventForOrganizer(organizerId, event.getId(), request));
+        org.junit.jupiter.api.Assertions.assertEquals(1, event.getTicketTypes().size());
+    }
+
     @Mock
     private EventRepository eventRepository;
 

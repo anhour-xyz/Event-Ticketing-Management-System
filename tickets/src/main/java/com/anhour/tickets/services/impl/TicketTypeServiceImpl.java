@@ -1,6 +1,8 @@
 package com.anhour.tickets.services.impl;
 
 import org.springframework.stereotype.Service;
+import com.anhour.tickets.domain.entities.EventStatusEnum;
+import java.time.LocalDateTime;
 
 import com.anhour.tickets.domain.entities.Ticket;
 import com.anhour.tickets.domain.entities.TicketStatusEnum;
@@ -38,6 +40,16 @@ public class TicketTypeServiceImpl implements TicketTypeService {
             .orElseThrow(() -> new TicketTypeNotFoundException(
                 String.format("Ticket type with ID %s was not found", ticketTypeId)
             ));
+
+        var event = ticketType.getEvent();
+        var now = LocalDateTime.now();
+        if (event == null
+            || event.getStatus() != EventStatusEnum.PUBLISHED
+            || (event.getSalesStart() != null && now.isBefore(event.getSalesStart()))
+            || (event.getSalesEnd() != null && !now.isBefore(event.getSalesEnd()))
+            || (event.getEnd() != null && !now.isBefore(event.getEnd()))) {
+            throw new IllegalArgumentException("Ticket sales are not open for this event");
+        }
 
         int purchasedTickets = ticketRepository.countByTicketTypeIdAndStatus(
             ticketType.getId(), TicketStatusEnum.PURCHASED

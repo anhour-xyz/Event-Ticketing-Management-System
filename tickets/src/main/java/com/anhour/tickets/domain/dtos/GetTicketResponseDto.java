@@ -21,5 +21,4 @@ public class GetTicketResponseDto {
     private LocalDateTime eventStart;
     private LocalDateTime eventEnd;
 
-
 }

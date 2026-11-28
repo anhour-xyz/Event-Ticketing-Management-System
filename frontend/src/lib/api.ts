@@ -251,7 +251,7 @@ export const searchPublishedEvents = async (
   }
 
   const response = await apiFetch(
-    `/api/v1/published-events?q=${query}&page=${page}&size=4`,
+    `/api/v1/published-events?q=${encodeURIComponent(query)}&page=${page}&size=4`,
     {
       method: "GET",
       headers: {

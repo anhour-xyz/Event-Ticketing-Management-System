@@ -24,6 +24,13 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @Slf4j
 public class GlobalExceptionHandler {
 
+  @ExceptionHandler(IllegalArgumentException.class)
+  public ResponseEntity<ErrorDto> handleIllegalArgumentException(IllegalArgumentException ex) {
+    ErrorDto errorDto = new ErrorDto();
+    errorDto.setError(ex.getMessage());
+    return new ResponseEntity<>(errorDto, HttpStatus.BAD_REQUEST);
+  }
+
 
   @ExceptionHandler(TicketNotFoundException.class)
   public ResponseEntity<ErrorDto> handleTicketNotFoundException(TicketNotFoundException ex) {

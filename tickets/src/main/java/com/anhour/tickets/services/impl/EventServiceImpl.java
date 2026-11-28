@@ -110,6 +110,12 @@ public class EventServiceImpl implements EventService {
             .filter(Objects::nonNull)
             .collect(Collectors.toSet());
 
+        for (TicketType ticketType : existingEvent.getTicketTypes()) {
+            if (!requestedIds.contains(ticketType.getId()) && !ticketType.getTickets().isEmpty()) {
+                throw new EventUpdateException("Cannot remove a ticket type with issued tickets");
+            }
+        }
+
         existingEvent.getTicketTypes()
             .removeIf(ticketType -> !requestedIds.contains(ticketType.getId()));
 

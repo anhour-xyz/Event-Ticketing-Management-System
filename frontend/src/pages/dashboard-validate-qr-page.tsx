@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Scanner } from "@yudiel/react-qr-scanner";
 import {
   TicketValidationMethod,
@@ -14,6 +14,7 @@ import { useAuth } from "react-oidc-context";
 const DashboardValidateQrPage: React.FC = () => {
   const { isLoading, user } = useAuth();
   const [isManual, setIsManual] = useState(false);
+  const validationStarted = useRef(false);
   const [data, setData] = useState<string | undefined>();
   const [error, setError] = useState<string | undefined>();
   const [validationStatus, setValidationStatus] = useState<
@@ -21,6 +22,7 @@ const DashboardValidateQrPage: React.FC = () => {
   >();
 
   const handleReset = () => {
+    validationStarted.current = false;
     setIsManual(false);
     setData(undefined);
     setError(undefined);
@@ -38,9 +40,10 @@ const DashboardValidateQrPage: React.FC = () => {
   };
 
   const handleValidate = async (id: string, method: TicketValidationMethod) => {
-    if (!user?.access_token) {
+    if (!user?.access_token || validationStarted.current) {
       return;
     }
+    validationStarted.current = true;
     try {
       const response = await validateTicket(user.access_token, {
         id,
@@ -49,11 +52,12 @@ const DashboardValidateQrPage: React.FC = () => {
       setValidationStatus(response.status);
     } catch (err) {
       handleError(err);
+      validationStarted.current = false;
     }
   };
 
   if (isLoading || !user?.access_token) {
-    <p>Loading...</p>;
+    return <p>Loading...</p>;
   }
 
   return (
@@ -74,9 +78,9 @@ w-full p-4"
         {/* Scanner Viewport */}
         <div className="rounded-lg overflow-hidden mx-auto mb-8 relative">
           <Scanner
-            key={`scanner-${data}-${validationStatus}`}
+            paused={isManual || validationStatus !== undefined}
             onScan={(result) => {
-              if (result) {
+              if (result.length > 0 && !validationStarted.current) {
                 const qrCodeId = result[0].rawValue;
                 setData(qrCodeId);
                 handleValidate(qrCodeId, TicketValidationMethod.QR_SCAN);

@@ -1,5 +1,5 @@
 package com.anhour.tickets.domain.entities;
 
-public enum TicketStatusEnum {
+public enum TicketStatusEnum{
     PURCHASED, CANCELLED
 }

@@ -70,3 +70,17 @@ Architecture Design:
 
 <img width="2430" height="1316" alt="2260cf858817bbeadfac919c0f793d5a" src="https://github.com/user-attachments/assets/498f5c66-8ee7-4ffa-ad27-fbbdbf4f7070" />
 
+
+## System Workflow
+
+```mermaid
+flowchart TD
+    A["Organizer publishes event"] --> B["Attendee selects ticket and completes mock checkout"]
+    B --> C{"Sales open and tickets available?"}
+    C -->|No| D["Reject purchase"]
+    C -->|Yes| E["Issue ticket and QR code"]
+    E --> F["Staff scans QR code or enters ticket ID"]
+    F --> G{"Valid and unused ticket?"}
+    G -->|Yes| H["Record check-in"]
+    G -->|No| I["Reject check-in"]
+```
