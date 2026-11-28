@@ -75,12 +75,12 @@ Architecture Design:
 
 ```mermaid
 flowchart TD
-    A["Organizer publishes event"] --> B["Attendee selects ticket and completes mock checkout"]
-    B --> C{"Sales open and tickets available?"}
+    A["Organizer publishes event<br/>EventService · Event, TicketType"] --> B["Attendee browses events and completes mock checkout<br/>EventService for browsing · Event, TicketType"]
+    B --> C{"Sales open and tickets available?<br/>TicketTypeService · Event, TicketType, Ticket"}
     C -->|No| D["Reject purchase"]
-    C -->|Yes| E["Issue ticket and QR code"]
-    E --> F["Staff scans QR code or enters ticket ID"]
-    F --> G{"Valid and unused ticket?"}
-    G -->|Yes| H["Record check-in"]
+    C -->|Yes| E["Issue ticket and QR code<br/>TicketTypeService + QrCodeService · User, Ticket, QrCode"]
+    E --> F["Staff scans QR code or enters ticket ID<br/>TicketValidationController"]
+    F --> G{"Valid and unused ticket?<br/>TicketValidationService · QrCode, Ticket, TicketValidation"}
+    G -->|Yes| H["Record successful check-in<br/>TicketValidation"]
     G -->|No| I["Reject check-in"]
 ```
